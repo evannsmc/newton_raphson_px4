@@ -70,6 +70,7 @@ class OffboardControl(Node):
         self.sim = platform_type==PlatformType.SIM
         self.platform_type = platform_type
         self.feedforward = feedforward
+        self.ref = None  # set by the first control step; nothing is logged before it
         self.compute_time = 0.0  # set each control step; init so the data-log timer can't AttributeError before the first solve
         self.trajectory_type = trajectory
         self.hover_mode = hover_mode
@@ -540,7 +541,7 @@ class OffboardControl(Node):
 
     def data_log_timer_callback(self) -> None:
         """Callback function for the data logging timer."""
-        if self.flight_phase is not FlightPhase.CUSTOM:
+        if self.flight_phase is not FlightPhase.CUSTOM or self.ref is None:
             return
 
         # Timing
