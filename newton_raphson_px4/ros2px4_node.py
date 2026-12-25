@@ -71,6 +71,7 @@ class OffboardControl(Node):
         self.platform_type = platform_type
         self.feedforward = feedforward
         self.ref = None  # set by the first control step; nothing is logged before it
+        self.cycle_time = 0.0
         self.compute_time = 0.0  # set each control step; init so the data-log timer can't AttributeError before the first solve
         self.trajectory_type = trajectory
         self.hover_mode = hover_mode
@@ -230,6 +231,7 @@ class OffboardControl(Node):
             self.trajectory_time_logtype = LogType("traj_time", 11)
             self.reference_time_logtype = LogType("ref_time", 12)
             self.comp_time_logtype = LogType("comp_time", 13)
+            self.cycle_time_logtype = LogType("cycle_time", 14)
 
             # State
             self.x_logtype = LogType("x", 20)
@@ -549,6 +551,7 @@ class OffboardControl(Node):
         self.trajectory_time_logtype.append(self.trajectory_time)
         self.reference_time_logtype.append(self.reference_time)
         self.comp_time_logtype.append(self.compute_time)
+        self.cycle_time_logtype.append(self.cycle_time)
 
         # State
         self.x_logtype.append(self.x)
@@ -665,6 +668,7 @@ class OffboardControl(Node):
 
         self.trajectory_time = time.time() - self.trajectory_T0
         self.reference_time = self.trajectory_time + self.T_LOOKAHEAD
+        t_cycle = time.time()
         # self.get_logger().warning(f"\nTrajectory time: {self.trajectory_time:.2f}s, Reference time: {self.reference_time:.2f}s", throttle_duration_sec=throttle_val)
         # self.get_logger().warning(f"[{self.program_time:.2f}s] Computing control. Trajectory time: {self.trajectory_time:.2f}s", throttle_duration_sec=throttle_val)
 
@@ -688,6 +692,7 @@ class OffboardControl(Node):
         t0 = time.time()
         self.controller_handler()
         self.compute_time = time.time() - t0
+        self.cycle_time = time.time() - t_cycle   # including the reference
         self.last_input = self.new_input
         # self.get_logger().warning(f"\nNew control input: {self.new_input}", throttle_duration_sec=throttle_val)
         self.get_logger().warning(f"\nControl computation time: {self.compute_time:.4f}s, Good for {1.0/self.compute_time:.2f} Hz control loop", throttle_duration_sec=throttle_val)
