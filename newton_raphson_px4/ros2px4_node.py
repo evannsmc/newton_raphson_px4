@@ -72,6 +72,7 @@ class OffboardControl(Node):
         self.feedforward = feedforward
         self.ref = None  # set by the first control step; nothing is logged before it
         self.cycle_time = 0.0
+        self.compute_cpu_time = 0.0
         self.compute_time = 0.0  # set each control step; init so the data-log timer can't AttributeError before the first solve
         self.trajectory_type = trajectory
         self.hover_mode = hover_mode
@@ -232,6 +233,7 @@ class OffboardControl(Node):
             self.reference_time_logtype = LogType("ref_time", 12)
             self.comp_time_logtype = LogType("comp_time", 13)
             self.cycle_time_logtype = LogType("cycle_time", 14)
+            self.comp_cpu_time_logtype = LogType("comp_cpu_time", 14)
 
             # State
             self.x_logtype = LogType("x", 20)
@@ -552,6 +554,7 @@ class OffboardControl(Node):
         self.reference_time_logtype.append(self.reference_time)
         self.comp_time_logtype.append(self.compute_time)
         self.cycle_time_logtype.append(self.cycle_time)
+        self.comp_cpu_time_logtype.append(self.compute_cpu_time)
 
         # State
         self.x_logtype.append(self.x)
@@ -690,7 +693,9 @@ class OffboardControl(Node):
 
 
         t0 = time.time()
+        cpu0 = time.process_time()   # CPU time of all threads (JAX computes in its own): waiting for other programs does not count
         self.controller_handler()
+        self.compute_cpu_time = time.process_time() - cpu0
         self.compute_time = time.time() - t0
         self.cycle_time = time.time() - t_cycle   # including the reference
         self.last_input = self.new_input
