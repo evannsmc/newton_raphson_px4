@@ -33,6 +33,7 @@ from quad_trajectories import (
     TrajectoryType,
     TRAJ_REGISTRY,
     generate_reference_trajectory,
+    ease_in,
     flat_to_x_u,
 )
 from newton_raphson_px4_utils.controller.newton_raphson_px4 import newton_raphson_standard, set_tuning
@@ -64,7 +65,8 @@ class OffboardControl(Node):
                 double_speed: bool = True, short: bool = False, spin: bool = False,
                 pyjoules: bool = False, csv_handler: CSVHandler|None = None, logging_enabled: bool = False,
                 flight_period_: bool|None = None, feedforward: bool = False,
-                lookahead: float = 1.2, gain: float|None = None, max_rate: float|None = None) -> None:
+                lookahead: float = 1.2, gain: float|None = None, max_rate: float|None = None,
+                ease_in_s: float = 0.0) -> None:
 
         super().__init__('offboard_control_node')
         self.get_logger().info(f"{BANNER}Initializing ROS 2 node: '{self.__class__.__name__}'{BANNER}")
@@ -182,8 +184,9 @@ class OffboardControl(Node):
 
         # JIT compilation test variables
         self.T_LOOKAHEAD = lookahead
+        self.ease_in_s = ease_in_s
         set_tuning(gain, max_rate)
-        print(f"Tuning: lookahead {lookahead}, gain {gain or 1.0}, max rate {max_rate or 'default'}")
+        print(f"Tuning: lookahead {lookahead}, gain {gain or 1.0}, max rate {max_rate or 'default'}, ease in {ease_in_s} s")
         self.LOOKAHEAD_STATE_DT = 0.05
 
         self.first_thrust = self.platform.mass * GRAVITY
@@ -328,6 +331,9 @@ class OffboardControl(Node):
         # exit(0)
 
 
+    def main_trajectory(self):
+        return ease_in(TRAJ_REGISTRY[self.ref_type], [0., 0., -self.HOVER_HEIGHT, 0.], self.ease_in_s)
+
     def jit_compile_trajectories(self) -> None:
         """ Perform a dummy call to all JIT-compiled trajectory functions to trigger compilation
             We also time them before and after JIT to ensure performance"""
@@ -378,7 +384,8 @@ class OffboardControl(Node):
             ctx = TrajContext(sim=self.sim, hover_mode=self.hover_mode, spin=self.spin,
                               double_speed=False if self.ref_type == TrajectoryType.FIG8_CONTRACTION else self.double_speed,
                               short=self.short)
-            flat_output = lambda t: TRAJ_REGISTRY[self.ref_type](t, ctx)
+            traj_fn = self.main_trajectory()
+            flat_output = lambda t: traj_fn(t, ctx)
             self._ff_jit = jax.jit(lambda t: flat_to_x_u(t, flat_output))
 
             x_ff, u_ff, ff_time_1 = self.time_and_compare(self._ff_jit, 0.0)
@@ -396,7 +403,7 @@ class OffboardControl(Node):
             sim=self.sim, hover_mode=self.hover_mode, spin=self.spin,
             double_speed=False if self.ref_type == TrajectoryType.FIG8_CONTRACTION else self.double_speed,
             short=self.short)
-        _traj_fn_main = TRAJ_REGISTRY[self.ref_type]
+        _traj_fn_main = self.main_trajectory()
         self._traj_jit = jax.jit(
             lambda t_start: generate_reference_trajectory(_traj_fn_main, t_start, 0.0, 1, _ctx_main))
         r, rd = self._traj_jit(0.0)
