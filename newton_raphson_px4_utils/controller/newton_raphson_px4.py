@@ -3,6 +3,7 @@ from jax import lax
 import jax.numpy as jnp
 
 from newton_raphson_px4_utils.jax_utils import jit
+from newton_raphson_px4_utils.controller import nr_utils
 from newton_raphson_px4_utils.controller.nr_utils import(
     predict_output, get_tracking_error, get_inv_jac_pred_u, get_integral_cbf
 )
@@ -11,6 +12,16 @@ from newton_raphson_px4_utils.controller.nr_utils import(
 
 ALPHA = jnp.array([50.0, 60.0, 60.0, 60.0])
 USE_CBF: bool = True
+
+
+def set_tuning(gain=None, max_rate=None):
+    """Scale ALPHA, or change the body-rate limit [rad/s]. Call before the first control step,
+    which compiles the controller with these values."""
+    global ALPHA
+    if gain is not None:
+        ALPHA = ALPHA * gain
+    if max_rate is not None:
+        nr_utils.RATES_MAX_ABS = max_rate
 
 
 

@@ -35,7 +35,7 @@ from quad_trajectories import (
     generate_reference_trajectory,
     flat_to_x_u,
 )
-from newton_raphson_px4_utils.controller.newton_raphson_px4 import newton_raphson_standard
+from newton_raphson_px4_utils.controller.newton_raphson_px4 import newton_raphson_standard, set_tuning
 
 
 from newton_raphson_px4_utils.main_utils import BANNER
@@ -63,7 +63,8 @@ class OffboardControl(Node):
     def __init__(self, platform_type: PlatformType, trajectory: TrajectoryType = TrajectoryType.HOVER, hover_mode: int|None = None,
                 double_speed: bool = True, short: bool = False, spin: bool = False,
                 pyjoules: bool = False, csv_handler: CSVHandler|None = None, logging_enabled: bool = False,
-                flight_period_: bool|None = None, feedforward: bool = False) -> None:
+                flight_period_: bool|None = None, feedforward: bool = False,
+                lookahead: float = 1.2, gain: float|None = None, max_rate: float|None = None) -> None:
 
         super().__init__('offboard_control_node')
         self.get_logger().info(f"{BANNER}Initializing ROS 2 node: '{self.__class__.__name__}'{BANNER}")
@@ -180,7 +181,9 @@ class OffboardControl(Node):
         self.reference_time: float = 0.0
 
         # JIT compilation test variables
-        self.T_LOOKAHEAD = 1.2
+        self.T_LOOKAHEAD = lookahead
+        set_tuning(gain, max_rate)
+        print(f"Tuning: lookahead {lookahead}, gain {gain or 1.0}, max rate {max_rate or 'default'}")
         self.LOOKAHEAD_STATE_DT = 0.05
 
         self.first_thrust = self.platform.mass * GRAVITY

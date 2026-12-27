@@ -103,6 +103,9 @@ def execute_cbf(current, phi, max_value, min_value, gamma, switch_value = 0.0):
                   jnp.maximum(0, zeta_min))
     return v
 
+RATES_MAX_ABS = 0.8  # max absolute value of roll, pitch, and yaw rates
+
+
 def get_integral_cbf(last_input, phi):
     """Integral control barrier function set-up for all inputs."""
     # Extract values from input
@@ -117,9 +120,8 @@ def get_integral_cbf(last_input, phi):
     v_thrust = execute_cbf(curr_thrust, phi_thrust, thrust_max, thrust_min, thrust_gamma, switch_value)
 
     # CBF for rates
-    rates_max_abs = 0.8  # max absolute value of roll, pitch, and yaw rates
-    rates_max = rates_max_abs
-    rates_min = -rates_max_abs
+    rates_max = RATES_MAX_ABS
+    rates_min = -RATES_MAX_ABS
     gamma_rates = 1.0  # CBF parameter
 
     v_roll = execute_cbf(curr_roll_rate, phi_roll_rate, rates_max, rates_min, gamma_rates)

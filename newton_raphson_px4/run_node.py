@@ -121,6 +121,10 @@ def create_parser():
         help='Enable differential-flatness feedforward and mark the log filename with an _ff suffix (valid with any trajectory)'
     )
 
+    parser.add_argument('--lookahead', type=float, default=1.2, help='Prediction horizon in seconds (default: 1.2)')
+    parser.add_argument('--gain', type=float, help='Scale of the Newton-Raphson gain ALPHA (default: 1)')
+    parser.add_argument('--max-rate', type=float, help='Body-rate limit in rad/s (default: 0.8)')
+
     return parser
 
 def ensure_csv(filename: str) -> str:
@@ -272,6 +276,9 @@ def main():
         logging_enabled=logging_enabled,
         flight_period_=flight_period,
         feedforward=feedforward,
+        lookahead=args.lookahead,
+        gain=args.gain,
+        max_rate=args.max_rate,
     )
 
     logger = None
