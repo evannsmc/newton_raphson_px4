@@ -560,7 +560,9 @@ class OffboardControl(Node):
 
         # Timing
         self.program_time_logtype.append(self.program_time)
-        self.trajectory_time_logtype.append(self.trajectory_time)
+        # The time of this row, like the position; self.trajectory_time is that of the last control
+        # update, which is up to one control period older
+        self.trajectory_time_logtype.append(time.time() - self.trajectory_T0 if self.trajectory_started else 0.0)
         self.reference_time_logtype.append(self.reference_time)
         self.comp_time_logtype.append(self.compute_time)
         self.cycle_time_logtype.append(self.cycle_time)
