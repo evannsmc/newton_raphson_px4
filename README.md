@@ -63,6 +63,7 @@ It contains all of `main`. The control law and the default gains, look-ahead and
 | Logging before the first control step | could stop the program, because no reference existed yet | waits for the first control step |
 | Log file | written at the end of the flight | also saved every second during the flight, so a crash keeps the data |
 | Log columns | `comp_time` | also `cycle_time` (including the reference) and `comp_cpu_time` (CPU time only) |
+| Logged `traj_time` | time of the last control update, up to one control period old | time of the row, like the position; matters when the error is evaluated from the log at low control rates |
 
 Read the log by column name: the new columns shift the later ones.
 
