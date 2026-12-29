@@ -29,6 +29,7 @@ The NR Flow controller is an integral-based control strategy based on a continuo
 <details open>
 <summary><b>📖 Table of Contents</b></summary>
 
+- [The `flow-as-you-go` branch](#the-flow-as-you-go-branch)
 - [Workspace Layout](#workspace-layout-read-this-first)
 - [Key Features](#key-features)
 - [Control Parameters](#control-parameters)
@@ -47,6 +48,26 @@ The NR Flow controller is an integral-based control strategy based on a continuo
 - [License](#license)
 
 </details>
+
+## The `flow-as-you-go` branch
+
+This branch is the version used for the paper *Flow As You Go: Pontryagin Tracking for Inter-Sample Feedback in Agile MPC*, where this controller is a baseline.
+It contains all of `main`. The control law and the default gains, look-ahead and rate limit are the same.
+
+| | `main` | `flow-as-you-go` |
+|---|---|---|
+| Look-ahead | fixed at 1.2 s | `--lookahead SECONDS` (default 1.2) |
+| Gain | fixed | `--gain FACTOR` scales `ALPHA` (default 1) |
+| Body-rate limit | fixed at 0.8 rad/s | `--max-rate RAD_PER_S` (default 0.8) |
+| Start of the trajectory | the reference jumps from the hover point to the path | the same by default; `--ease-in SECONDS` joins the path smoothly |
+| Logging before the first control step | could stop the program, because no reference existed yet | waits for the first control step |
+| Log file | written at the end of the flight | also saved every second during the flight, so a crash keeps the data |
+| Log columns | `comp_time` | also `cycle_time` (including the reference) and `comp_cpu_time` (CPU time only) |
+
+Read the log by column name: the new columns shift the later ones.
+
+**It needs the `flow-as-you-go` branches of [`quad_trajectories`](https://github.com/evannsmc/quad_trajectories/tree/flow-as-you-go)
+(`ease_in`) and [`ROS2Logger`](https://github.com/evannsmc/ROS2Logger/tree/flow-as-you-go) (`Logger.stream`)**; with their `main`, it does not start.
 
 ## Workspace Layout (read this first)
 
