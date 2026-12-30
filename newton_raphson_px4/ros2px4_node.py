@@ -66,7 +66,7 @@ class OffboardControl(Node):
                 pyjoules: bool = False, csv_handler: CSVHandler|None = None, logging_enabled: bool = False,
                 flight_period_: bool|None = None, feedforward: bool = False,
                 lookahead: float = 1.2, gain: float|None = None, max_rate: float|None = None,
-                ease_in_s: float = 0.0) -> None:
+                ease_in_s: float = 0.0, control_rate: float = 100.0) -> None:
 
         super().__init__('offboard_control_node')
         self.get_logger().info(f"{BANNER}Initializing ROS 2 node: '{self.__class__.__name__}'{BANNER}")
@@ -168,7 +168,7 @@ class OffboardControl(Node):
         self.publish_control_timer = self.create_timer(self.publish_control_timer_period,
                                                        self.publish_control_timer_callback)
 
-        self.compute_control_timer_period = 1.0 / 100.0  # 100 Hz NMPC computation (~10ms)
+        self.compute_control_timer_period = 1.0 / control_rate  # the publishing loop holds the input in between
         self.compute_control_timer = self.create_timer(self.compute_control_timer_period,
                                             self.compute_control_timer_callback)
 

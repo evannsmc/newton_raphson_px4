@@ -125,6 +125,7 @@ def create_parser():
     parser.add_argument('--gain', type=float, help='Scale of the Newton-Raphson gain ALPHA (default: 1)')
     parser.add_argument('--max-rate', type=float, help='Body-rate limit in rad/s (default: 0.8)')
 
+    parser.add_argument('--control-rate', type=float, default=100.0, help='Control updates per second in Hz (default: 100)')
     parser.add_argument('--ease-in', type=float, default=0.0,
                         help='Join the trajectory smoothly from the hover point within this many seconds (default: 0, a jump)')
 
@@ -283,6 +284,7 @@ def main():
         gain=args.gain,
         max_rate=args.max_rate,
         ease_in_s=args.ease_in,
+        control_rate=args.control_rate,
     )
 
     logger = None
